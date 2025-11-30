@@ -1,5 +1,3 @@
-// Enhanced SSE Server for Limelight Dashboard
-// Supports both live streaming and replay mode with speed controls
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
