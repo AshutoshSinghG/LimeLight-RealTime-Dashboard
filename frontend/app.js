@@ -1,6 +1,6 @@
 // Configuration
 const CONFIG = {
-    SERVER_URL: 'http://localhost:8080',
+    SERVER_URL: 'https://limelight-realtime-dashboard.onrender.com',
     BUFFER_SIZE: 2000, // Keep last 2000 records (~30min at 1Hz)
     UPDATE_INTERVAL: 1000, // Update UI every second
     GAP_THRESHOLD: 10 // seconds
