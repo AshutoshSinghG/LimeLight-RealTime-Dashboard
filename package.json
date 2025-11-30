@@ -1,0 +1,12 @@
+{
+  "name": "limelight-dashboard",
+  "version": "1.0.0",
+  "description": "Real-time industrial telemetry dashboard with SSE streaming",
+  "scripts": {
+    "start": "node backend/server.js",
+    "serve": "cd frontend && python -m http.server 3000"
+  },
+  "keywords": ["iot", "telemetry", "dashboard", "sse", "real-time"],
+  "author": "Limelight Dashboard Team",
+  "license": "MIT"
+}

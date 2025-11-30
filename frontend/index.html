@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Real-time device telemetry dashboard with live streaming and replay capabilities">
+    <meta name="theme-color" content="#1a1a2e">
+    <title>Limelight Dashboard - Device Telemetry Monitor</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://unpkg.com/chart.js@4.4.0/dist/chart.umd.js" crossorigin="anonymous"></script>
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header" role="banner">
+        <div class="container">
+            <div class="header-content">
+                <div class="branding">
+                    <h1 class="logo">
+                        <span class="logo-icon">⚡</span>
+                        <span class="logo-text">Limelight</span>
+                        <span class="logo-subtitle">Dashboard</span>
+                    </h1>
+                </div>
+
+                <div class="header-controls">
+                    <!-- Mode Switcher -->
+                    <div class="mode-switcher">
+                        <button id="liveModeBtn" class="mode-btn active" aria-pressed="true"
+                            title="Switch to live streaming mode">
+                            <span class="btn-icon">🔴</span>
+                            <span class="btn-text">Live</span>
+                        </button>
+                        <button id="replayModeBtn" class="mode-btn" aria-pressed="false" title="Switch to replay mode">
+                            <span class="btn-icon">▶️</span>
+                            <span class="btn-text">Replay</span>
+                        </button>
+                    </div>
+
+                    <!-- Replay Controls (hidden by default) -->
+                    <div id="replayControls" class="replay-controls hidden" role="group" aria-label="Replay controls">
+                        <button id="playPauseBtn" class="control-btn" aria-label="Play">
+                            <span class="btn-icon">▶️</span>
+                        </button>
+                        <select id="speedSelector" class="speed-selector" aria-label="Playback speed">
+                            <option value="1">1x</option>
+                            <option value="2">2x</option>
+                            <option value="5">5x</option>
+                        </select>
+                    </div>
+
+                    <!-- Export Button -->
+                    <button id="exportBtn" class="export-btn" aria-label="Export data to CSV"
+                        title="Export visible data to CSV">
+                        <span class="btn-icon">📥</span>
+                        <span class="btn-text">Export CSV</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Status Bar -->
+            <div class="status-bar">
+                <div class="status-item">
+                    <span class="status-label">Status:</span>
+                    <span id="connectionStatus" class="status-value">Disconnected</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Last Update:</span>
+                    <span id="lastUpdateTime" class="status-value">--:--:--</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Machine:</span>
+                    <span id="machineId" class="status-value">--</span>
+                </div>
+                <div id="gapAlert" class="gap-alert hidden" role="alert">
+                    ⚠️ No data > 10s
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main" role="main">
+        <div class="container">
+            <!-- KPI Cards Section -->
+            <section class="kpi-section" aria-labelledby="kpi-heading">
+                <h2 id="kpi-heading" class="section-heading">Key Performance Indicators</h2>
+                <div class="kpi-grid">
+                    <!-- State Percentages -->
+                    <div class="kpi-card state-uptime">
+                        <div class="kpi-header">
+                            <span class="kpi-icon">🟢</span>
+                            <h3 class="kpi-title">Uptime</h3>
+                        </div>
+                        <div class="kpi-value" id="uptimeValue">--</div>
+                        <div class="kpi-meta">RUN state duration</div>
+                    </div>
+
+                    <div class="kpi-card state-idle">
+                        <div class="kpi-header">
+                            <span class="kpi-icon">🟡</span>
+                            <h3 class="kpi-title">Idle</h3>
+                        </div>
+                        <div class="kpi-value" id="idleValue">--</div>
+                        <div class="kpi-meta">IDLE state duration</div>
+                    </div>
+
+                    <div class="kpi-card state-off">
+                        <div class="kpi-header">
+                            <span class="kpi-icon">⚫</span>
+                            <h3 class="kpi-title">Off</h3>
+                        </div>
+                        <div class="kpi-value" id="offValue">--</div>
+                        <div class="kpi-meta">OFF state duration</div>
+                    </div>
+
+                    <!-- Power & Energy -->
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-icon">⚡</span>
+                            <h3 class="kpi-title">Power</h3>
+                        </div>
+                        <div class="kpi-value" id="powerValue">--</div>
+                        <div class="kpi-meta">Average kW</div>
+                        <div class="kpi-details">
+                            <span>Min: <strong id="powerMin">--</strong></span>
+                            <span>Max: <strong id="powerMax">--</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-icon">🔋</span>
+                            <h3 class="kpi-title">Energy</h3>
+                        </div>
+                        <div class="kpi-value" id="energyValue">--</div>
+                        <div class="kpi-meta">Total kWh consumed</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-icon">📊</span>
+                            <h3 class="kpi-title">Power Factor</h3>
+                        </div>
+                        <div class="kpi-value" id="pfValue">--</div>
+                        <div class="kpi-meta">Average (RUN+IDLE)</div>
+                    </div>
+
+                    <!-- Throughput -->
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-icon">📦</span>
+                            <h3 class="kpi-title">Throughput</h3>
+                        </div>
+                        <div class="kpi-value" id="throughputValue">--</div>
+                        <div class="kpi-meta">Units per minute</div>
+                    </div>
+
+                    <!-- Phase Imbalance -->
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-icon">⚖️</span>
+                            <h3 class="kpi-title">Phase Balance</h3>
+                        </div>
+                        <div class="kpi-value" id="phaseImbalanceValue">--</div>
+                        <div class="kpi-meta">Current imbalance %</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Section -->
+            <section class="charts-section" aria-labelledby="charts-heading">
+                <h2 id="charts-heading" class="section-heading">Time-Series Analysis</h2>
+
+                <!-- Power Chart with State Band -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Power Trend & Machine State</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="powerChart" role="img"
+                            aria-label="Power consumption over time with machine state overlay"></canvas>
+                    </div>
+                </div>
+
+                <!-- Currents Chart -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">3-Phase Current</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="currentChart" role="img" aria-label="Three-phase current measurements"></canvas>
+                    </div>
+                </div>
+
+                <!-- Voltages Chart -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">3-Phase Voltage</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="voltageChart" role="img" aria-label="Three-phase voltage measurements"></canvas>
+                    </div>
+                </div>
+
+                <!-- Temperature Chart -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Controller Temperature</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="tempChart" role="img" aria-label="Controller temperature over time"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Insights Panel -->
+            <section class="insights-section" aria-labelledby="insights-heading">
+                <h2 id="insights-heading" class="section-heading">Intelligent Insights</h2>
+                <div id="insightsContainer" class="insights-container">
+                    <div class="empty-state">
+                        <span class="empty-icon">🔍</span>
+                        <p>Analyzing data for insights...</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer" role="contentinfo">
+        <div class="container">
+            <div class="footer-stats">
+                <div class="stat-item">
+                    <span class="stat-label">Total Packets</span>
+                    <span id="totalPackets" class="stat-value">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Session Uptime</span>
+                    <span id="sessionUptime" class="stat-value">00:00:00</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Data Window</span>
+                    <span id="dataWindow" class="stat-value">Last 15 min</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Latency</span>
+                    <span id="latency" class="stat-value">--ms</span>
+                </div>
+            </div>
+            <div class="footer-info">
+                <p>&copy; 2025 Limelight Dashboard | Built for real-time industrial telemetry</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="utils.js"></script>
+    <script src="kpi-calculator.js"></script>
+    <script src="insights-engine.js"></script>
+    <script src="chart-manager.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
